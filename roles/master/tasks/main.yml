@@ -1,0 +1,80 @@
+---
+# ============================================================
+# Rôle master : initialisation du control plane + Calico
+# Chaque étape est idempotente : relancer le playbook sur un
+# cluster déjà installé ne casse rien.
+# ============================================================
+
+- name: Initialiser le cluster avec kubeadm
+  ansible.builtin.command: >
+    kubeadm init
+    --apiserver-advertise-address={{ ansible_host }}
+    --pod-network-cidr={{ pod_network_cidr }}
+  args:
+    creates: /etc/kubernetes/admin.conf
+
+- name: Créer le dossier .kube de root
+  ansible.builtin.file:
+    path: /root/.kube
+    state: directory
+    mode: "0700"
+
+- name: Copier le kubeconfig administrateur
+  ansible.builtin.copy:
+    src: /etc/kubernetes/admin.conf
+    dest: /root/.kube/config
+    remote_src: true
+    owner: root
+    group: root
+    mode: "0600"
+
+- name: Attendre que l'API server réponde
+  ansible.builtin.command: kubectl get --raw=/readyz
+  register: master_api_ready
+  until: master_api_ready.rc == 0
+  retries: 30
+  delay: 5
+  changed_when: false
+
+# --- Calico (CNI) via le Tigera Operator ---
+- name: Vérifier si Calico est déjà installé
+  ansible.builtin.command: kubectl get installation default
+  register: master_calico_installed
+  failed_when: false
+  changed_when: false
+
+- name: Installer les CRD Calico
+  ansible.builtin.command: >
+    kubectl create -f
+    https://raw.githubusercontent.com/projectcalico/calico/{{ calico_version }}/manifests/{{ calico_crds_manifest }}
+  when: master_calico_installed.rc != 0
+  changed_when: true
+
+- name: Installer le Tigera Operator
+  ansible.builtin.command: >
+    kubectl create -f
+    https://raw.githubusercontent.com/projectcalico/calico/{{ calico_version }}/manifests/tigera-operator.yaml
+  when: master_calico_installed.rc != 0
+  changed_when: true
+
+- name: Déposer la configuration Calico (CIDR des pods)
+  ansible.builtin.template:
+    src: calico-custom-resources.yaml.j2
+    dest: /root/calico-custom-resources.yaml
+    mode: "0644"
+
+- name: Attendre que les CRD de l'opérateur soient prêtes
+  ansible.builtin.command: kubectl wait --for=condition=Established crd/installations.operator.tigera.io --timeout=120s
+  when: master_calico_installed.rc != 0
+  changed_when: false
+
+- name: Créer les ressources Calico
+  ansible.builtin.command: kubectl create -f /root/calico-custom-resources.yaml
+  when: master_calico_installed.rc != 0
+  changed_when: true
+
+# --- Commande de jonction pour les workers ---
+- name: Générer la commande kubeadm join
+  ansible.builtin.command: kubeadm token create --print-join-command
+  register: master_join_command
+  changed_when: false

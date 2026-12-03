@@ -1,0 +1,15 @@
+---
+# ============================================================
+# Rôle workers : jonction des workers au cluster
+# ============================================================
+
+- name: Joindre le worker au cluster
+  ansible.builtin.command: "{{ hostvars[groups['master'][0]].master_join_command.stdout }}"
+  args:
+    creates: /etc/kubernetes/kubelet.conf
+
+- name: S'assurer que kubelet tourne
+  ansible.builtin.systemd:
+    name: kubelet
+    state: started
+    enabled: true

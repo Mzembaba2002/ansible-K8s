@@ -1,0 +1,5 @@
+---
+- name: Recharger NetworkManager
+  ansible.builtin.systemd:
+    name: NetworkManager
+    state: reloaded

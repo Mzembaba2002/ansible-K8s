@@ -1,0 +1,33 @@
+---
+# ============================================================
+# Rôle kubernetes : kubeadm, kubelet, kubectl
+# ============================================================
+
+- name: Ajouter le dépôt officiel Kubernetes (pkgs.k8s.io)
+  ansible.builtin.yum_repository:
+    name: kubernetes
+    description: Kubernetes v{{ k8s_version }}
+    baseurl: "https://pkgs.k8s.io/core:/stable:/v{{ k8s_version }}/rpm/"
+    gpgcheck: true
+    gpgkey: "https://pkgs.k8s.io/core:/stable:/v{{ k8s_version }}/rpm/repodata/repomd.xml.key"
+    enabled: true
+    exclude:
+      - kubelet
+      - kubeadm
+      - kubectl
+      - cri-tools
+      - kubernetes-cni
+
+- name: Installer kubelet, kubeadm et kubectl
+  ansible.builtin.dnf:
+    name:
+      - kubelet
+      - kubeadm
+      - kubectl
+    state: present
+    disable_excludes: kubernetes
+
+- name: Activer kubelet au démarrage
+  ansible.builtin.systemd:
+    name: kubelet
+    enabled: true

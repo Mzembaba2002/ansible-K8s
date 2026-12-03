@@ -1,0 +1,40 @@
+---
+# ============================================================
+# Rôle containerd : runtime de conteneurs (CRI)
+# ============================================================
+
+- name: Ajouter le dépôt Docker (fournit le paquet containerd.io)
+  ansible.builtin.get_url:
+    url: https://download.docker.com/linux/centos/docker-ce.repo
+    dest: /etc/yum.repos.d/docker-ce.repo
+    mode: "0644"
+
+- name: Installer containerd
+  ansible.builtin.dnf:
+    name: containerd.io
+    state: present
+
+- name: Créer le dossier de configuration
+  ansible.builtin.file:
+    path: /etc/containerd
+    state: directory
+    mode: "0755"
+
+- name: Générer la configuration par défaut de containerd
+  ansible.builtin.shell: containerd config default > /etc/containerd/config.toml
+  args:
+    creates: /etc/containerd/config.toml
+  notify: Redémarrer containerd
+
+- name: Activer le driver cgroup systemd (SystemdCgroup = true)
+  ansible.builtin.replace:
+    path: /etc/containerd/config.toml
+    regexp: 'SystemdCgroup = false'
+    replace: 'SystemdCgroup = true'
+  notify: Redémarrer containerd
+
+- name: Démarrer et activer containerd
+  ansible.builtin.systemd:
+    name: containerd
+    state: started
+    enabled: true

@@ -1,0 +1,7 @@
+# Fichier géré par Ansible
+127.0.0.1   localhost localhost.localdomain
+::1         localhost localhost.localdomain
+
+{% for host in groups['k8s_cluster'] %}
+{{ hostvars[host].ansible_host }}   {{ host }}
+{% endfor %}

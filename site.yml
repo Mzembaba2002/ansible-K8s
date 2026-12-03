@@ -1,0 +1,26 @@
+---
+# ============================================================
+# Playbook principal : déploiement complet du cluster Kubernetes
+# Usage : ansible-playbook site.yml
+# ============================================================
+
+- name: 1. Préparation de tous les nœuds
+  hosts: k8s_cluster
+  become: true
+  roles:
+    - common
+    - firewall
+    - containerd
+    - kubernetes
+
+- name: 2. Initialisation du master (kubeadm init + Calico)
+  hosts: master
+  become: true
+  roles:
+    - master
+
+- name: 3. Ajout des workers au cluster (kubeadm join)
+  hosts: workers
+  become: true
+  roles:
+    - workers

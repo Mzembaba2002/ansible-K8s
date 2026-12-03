@@ -1,0 +1,53 @@
+---
+# ============================================================
+# Vérification du cluster après déploiement
+# Usage : ansible-playbook verify.yml
+# ============================================================
+
+- name: Vérification du cluster Kubernetes
+  hosts: master
+  become: true
+  tasks:
+    - name: Attendre que tous les nœuds soient Ready
+      ansible.builtin.command: kubectl wait --for=condition=Ready nodes --all --timeout=300s
+      changed_when: false
+
+    - name: Lister les nœuds
+      ansible.builtin.command: kubectl get nodes -o wide
+      register: nodes
+      changed_when: false
+
+    - name: Lister les pods Calico
+      ansible.builtin.command: kubectl get pods -n calico-system -o wide
+      register: calico
+      changed_when: false
+
+    - name: Créer le déploiement de test nginx (2 réplicas)
+      ansible.builtin.shell: |
+        kubectl get deployment nginx >/dev/null 2>&1 || kubectl create deployment nginx --image=nginx --replicas=2
+        kubectl get svc nginx >/dev/null 2>&1 || kubectl expose deployment nginx --port=80 --type=NodePort
+      changed_when: false
+
+    - name: Attendre que nginx soit disponible
+      ansible.builtin.command: kubectl rollout status deployment/nginx --timeout=180s
+      changed_when: false
+
+    - name: Récupérer le NodePort de nginx
+      ansible.builtin.command: kubectl get svc nginx -o jsonpath='{.spec.ports[0].nodePort}'
+      register: nodeport
+      changed_when: false
+
+    - name: Tester nginx sur chaque worker via le NodePort
+      ansible.builtin.uri:
+        url: "http://{{ hostvars[item].ansible_host }}:{{ nodeport.stdout }}"
+        return_content: true
+      register: http_test
+      loop: "{{ groups['workers'] }}"
+      failed_when: "'Welcome to nginx' not in http_test.content"
+
+    - name: Afficher le résultat
+      ansible.builtin.debug:
+        msg:
+          - "{{ nodes.stdout_lines }}"
+          - "{{ calico.stdout_lines }}"
+          - "nginx accessible sur le NodePort {{ nodeport.stdout }} de chaque worker"

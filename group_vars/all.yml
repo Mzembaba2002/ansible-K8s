@@ -1,0 +1,36 @@
+---
+# ============================================================
+# Variables globales du cluster Kubernetes
+# ============================================================
+
+# Version mineure de Kubernetes (dépôt pkgs.k8s.io)
+k8s_version: "1.37"
+
+# Réseau des pods (doit correspondre au CIDR configuré dans Calico)
+pod_network_cidr: "10.244.0.0/16"
+
+# Calico (installation via le Tigera Operator)
+calico_version: "v3.33.1"
+# Fichier des CRD Calico : "v3_projectcalico_org.yaml" pour Kubernetes >= 1.36
+calico_crds_manifest: "v3_projectcalico_org.yaml"
+calico_encapsulation: "VXLANCrossSubnet"
+
+# Ports à ouvrir dans firewalld sur TOUS les nœuds
+firewall_common_ports:
+  - 179/tcp           # BGP (Calico)
+  - 4789/udp          # VXLAN (Calico)
+  - 5473/tcp          # Typha (Calico)
+  - 10250/tcp         # API kubelet
+  - 30000-32767/tcp   # Services NodePort
+
+# Ports supplémentaires sur le MASTER (control plane)
+firewall_master_ports:
+  - 6443/tcp          # API server Kubernetes
+  - 2379-2380/tcp     # etcd
+  - 10257/tcp         # kube-controller-manager
+  - 10259/tcp         # kube-scheduler
+
+# Modules noyau requis par Kubernetes
+k8s_kernel_modules:
+  - overlay
+  - br_netfilter

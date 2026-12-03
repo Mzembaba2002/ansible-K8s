@@ -1,0 +1,45 @@
+---
+# ============================================================
+# Rôle firewall : firewalld reste ACTIF, on n'ouvre que le nécessaire
+# Leçon du TP : ouvrir les ports ne suffit pas, il faut aussi
+# autoriser le réseau des pods (zone trusted) et le masquerade,
+# sinon les pods de nœuds différents ne communiquent pas.
+# ============================================================
+
+- name: Démarrer et activer firewalld
+  ansible.builtin.systemd:
+    name: firewalld
+    state: started
+    enabled: true
+
+- name: Ouvrir les ports communs (tous les nœuds)
+  ansible.posix.firewalld:
+    port: "{{ item }}"
+    permanent: true
+    immediate: true
+    state: enabled
+  loop: "{{ firewall_common_ports }}"
+
+- name: Ouvrir les ports du control plane (master uniquement)
+  ansible.posix.firewalld:
+    port: "{{ item }}"
+    permanent: true
+    immediate: true
+    state: enabled
+  loop: "{{ firewall_master_ports }}"
+  when: inventory_hostname in groups['master']
+
+- name: Autoriser le réseau des pods (zone trusted)
+  ansible.posix.firewalld:
+    source: "{{ pod_network_cidr }}"
+    zone: trusted
+    permanent: true
+    immediate: true
+    state: enabled
+
+- name: Activer le masquerade
+  ansible.posix.firewalld:
+    masquerade: true
+    permanent: true
+    immediate: true
+    state: enabled
