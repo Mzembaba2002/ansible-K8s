@@ -1,6 +1,8 @@
 # ansible-K8s — Déploiement d'un cluster Kubernetes avec Ansible
 
-Projet d'évaluation — Master 2 Réseaux et Systèmes Informatiques.
+Projet d'évaluation — Master 2 Réseaux et Systèmes Informatiques, Institut Supérieur d'Informatique (ISI).
+
+Réalisé par **Fardati MZEMBABA** — Enseignant : **M. Matar DIOP** — Décembre 2026.
 
 Déploiement automatisé d'un cluster Kubernetes de 3 nœuds (1 master, 2 workers) sous CentOS Stream 10, entièrement configuré avec Ansible.
 
@@ -19,7 +21,7 @@ Le contrôleur Ansible est une machine Ubuntu (WSL) qui se connecte en SSH aux 3
 | OS | CentOS Stream 10 |
 | Installation Kubernetes | kubeadm (v1.37) |
 | Runtime de conteneurs (CRI) | containerd (driver cgroup systemd) |
-| Réseau (CNI) | Calico via Tigera Operator, pods en 10.244.0.0/16, VXLANCrossSubnet |
+| Réseau (CNI) | Calico via Tigera Operator, pods en 10.244.0.0/16, encapsulation VXLAN |
 | Pare-feu | firewalld actif, ports ouverts au strict nécessaire |
 
 ## Structure du projet
@@ -39,9 +41,17 @@ ansible-K8s/
 │   ├── kubernetes/          # Dépôt pkgs.k8s.io + kubeadm, kubelet, kubectl
 │   ├── master/              # kubeadm init + kubeconfig + Calico + jeton de jonction
 │   └── workers/             # kubeadm join
-├── documentation/           # Procédures détaillées
+├── documentation/           # Documentation détaillée (voir ci-dessous)
 └── rapport/captures/        # Captures d'écran des tests
 ```
+
+## Documentation
+
+| Document | Contenu |
+|---|---|
+| [01-ansible.md](documentation/01-ansible.md) | Fonctionnement d'Ansible, fichiers, rôles, idempotence, commandes |
+| [02-installation-kubernetes.md](documentation/02-installation-kubernetes.md) | Procédure d'installation pas à pas (kubeadm, containerd, Calico) |
+| [03-tests-et-depannage.md](documentation/03-tests-et-depannage.md) | Tests de validation, problèmes rencontrés et solutions |
 
 ## Procédure
 
